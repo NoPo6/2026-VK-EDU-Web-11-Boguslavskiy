@@ -1,12 +1,16 @@
+import json
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.http import HttpResponseRedirect
 from django.views.decorators.http import require_POST
+from django.http import JsonResponse
+
 
 from .utils.pagination import paginate
-from .models import Question, Answer, Tag, Profile, QuestionLike
+from .models import Question, Answer, Tag, Profile, QuestionLike, AnswerLike
 from .forms import SignupForm, AskForm, LoginForm, AnswerForm, ProfileForm
 
 
@@ -144,21 +148,87 @@ def question_like(request, question_id):
 def profile(request):
     if not hasattr(request.user, 'profile'):
         Profile.objects.create(user=request.user)
-
     if request.method == 'POST':
-        form = ProfileForm(request.POST, request.FILES,
-                           instance=request.user.profile)
+        form = ProfileForm(request.POST, request.FILES, instance=request.user.profile)
         if form.is_valid():
             profile = form.save()
             request.user.email = form.cleaned_data['email']
             request.user.save()
             return redirect('questions:profile')
     else:
-        form = ProfileForm(
-            instance=request.user.profile,
-            initial={
-                'email': request.user.email,
-                'nickname': request.user.profile.nickname,
-            }
-        )
+        form = ProfileForm(instance=request.user.profile, initial={'email': request.user.email, 
+                                                                   'nickname': request.user.profile.nickname})
     return render(request, 'questions/profile.html', {'form': form})
+
+
+@login_required
+@require_POST
+@ensure_csrf_cookie
+def question_like_ajax(request):
+    data = json.loads(request.body)
+    question_id = data.get('question_id')
+    question = get_object_or_404(Question, pk=question_id)
+
+    like, created = QuestionLike.objects.get_or_create(
+        question=question,
+        user=request.user
+    )
+    if not created:
+        like.delete()
+
+    likes_count = QuestionLike.objects.filter(question=question).count()
+    return JsonResponse({
+        'new_rating': likes_count,
+        'liked': created  
+    })
+
+
+@login_required
+@require_POST
+@ensure_csrf_cookie
+def answer_like_ajax(request):
+    data = json.loads(request.body)
+    answer_id = data.get('answer_id')
+    answer = get_object_or_404(Answer, pk=answer_id)
+
+    like, created = AnswerLike.objects.get_or_create(
+        answer=answer,
+        user=request.user
+    )
+    if not created:
+        like.delete()
+
+    likes_count = AnswerLike.objects.filter(answer=answer).count()
+    return JsonResponse({
+        'new_rating': likes_count,
+        'liked': created
+    })
+
+
+
+@login_required
+@require_POST
+def mark_correct_ajax(request):
+    data = json.loads(request.body)
+    question_id = data.get('question_id')
+    answer_id = data.get('answer_id')
+    
+    question = get_object_or_404(Question, pk=question_id)
+    answer = get_object_or_404(Answer, pk=answer_id)
+    
+    if answer.question_id != question.id:
+        return JsonResponse({'success': False, 'error': 'Неверный ответ'}, status=400)
+    if request.user != question.author:
+        return JsonResponse({'success': False, 'error': 'Только автор вопроса'}, status=403)
+    
+    if answer.is_correct:
+        answer.is_correct = False
+        answer.save(update_fields=['is_correct'])
+        new_correct_id = None
+    else:
+        Answer.objects.filter(question=question).update(is_correct=False)
+        answer.is_correct = True
+        answer.save(update_fields=['is_correct'])
+        new_correct_id = answer.id
+    
+    return JsonResponse({'success': True, 'correct_answer_id': new_correct_id})

@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.db.models import Count
+import uuid
 
 
 # Менеджер моделей
@@ -60,10 +61,15 @@ class AnswerManager(models.Manager):
         )
 
 
+def avatar_upload_to(instance, filename):
+    ext = filename.split('.')[-1].lower()
+    new_filename = f"{instance.user.id}_{uuid.uuid4().hex}.{ext}"
+    return f'avatars/{new_filename}'
+
 # Таблица с профилями
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
-    avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
+    avatar = models.ImageField(upload_to=avatar_upload_to, null=True, blank=True)
     nickname = models.CharField(max_length=50, null=True, blank=True)
 
     class Meta:
@@ -93,6 +99,7 @@ class Question(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='questions', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания', db_index=True)
     tags = models.ManyToManyField(Tag, related_name='questions', through='QuestionTag')
+    rating = models.IntegerField(default= 0)
 
     objects = ModelManager()
 
@@ -115,6 +122,7 @@ class Answer(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='answers', db_index=True)
     is_correct = models.BooleanField(default=False, verbose_name='Правильный ответ')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания', db_index=True)
+    rating = models.IntegerField(default=0)
 
     objects = AnswerManager()
 

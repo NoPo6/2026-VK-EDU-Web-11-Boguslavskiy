@@ -8,6 +8,8 @@
     <link rel="icon" type="image/x-icon" href="{%  static 'questions/img/icon.png' %}">
     <link rel="stylesheet" href="{%  static 'questions/css/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{%  static 'questions/css/style.css' %}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 </head>
 <body>
     <header class="header">
@@ -33,14 +35,14 @@
 
                 <div class="header__user__display">
                     <label for="user-toggle">
-                        {% if user.is_authenticated %}
-                            <img src="{%  static 'questions/img/avatar.jpg' %}">
+                        {% if user.is_authenticated and user.profile.avatar %}
+                            <img src="{{ user.profile.avatar.url }}" style="object-fit: cover;">
                         {% else %}
                             <img src="{%  static 'questions/img/unauthorized.png' %}">
                         {% endif %}
                     </label>
 
-                    {% if user.is_authenticated %}
+                    {% if user.is_authenticated%}
                         <div class="header__user__info">
                             <p>{{ user.username }}</p>
                             <ul class="header__user__list">
@@ -115,5 +117,7 @@
     {% endblock %}
     
 </footer>
+    {% block scripts %}
+    {% endblock %}
 </body>
 </html>

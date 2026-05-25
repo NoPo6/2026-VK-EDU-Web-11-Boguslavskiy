@@ -16,31 +16,38 @@
     <div class="content__center"></div>
 
     <div class="content__wrapper" id="settings">
-        <form method="post" enctype="multipart/form-data" style="display:contents;">
-            <span style="display:none;">{% csrf_token %}</span>
+        <form method="post" enctype="multipart/form-data" style="display: contents;">
+            {% csrf_token %}
+
+            <p class="content__label">Login:</p>
+            <input type="text" class="form-control" value="{{ user.username }}" readonly>
 
             <p class="content__label">Email:</p>
-            <span>
-                {{ form.email }}
-                {% if form.email.errors %}<span class="error">{{ form.email.errors }}</span>{% endif %}
-            </span>
+            {{ form.email }}
+            {% if form.email.errors %}
+                <div class="error" style="grid-column: 2;">{{ form.email.errors }}</div>
+            {% endif %}
 
             <p class="content__label">NickName:</p>
-            <span>
-                {{ form.nickname }}
-                {% if form.nickname.errors %}<span class="error">{{ form.nickname.errors }}</span>{% endif %}
-            </span>
+            {{ form.nickname }}
+            {% if form.nickname.errors %}
+                <div class="error" style="grid-column: 2;">{{ form.nickname.errors }}</div>
+            {% endif %}
 
-            <p class="content__label">Avatar:</p>
-            <span>
-                {{ form.avatar }}
-                {% if form.avatar.errors %}<span class="error">{{ form.avatar.errors }}</span>{% endif %}
+            <p class="content__label">Upload avatar:</p>
+            <div class="content__avatar">
                 {% if user.profile.avatar %}
-                    <img src="{{ user.profile.avatar.url }}" alt="avatar" style="width: 100px; height: 100px; border-radius: 50%;">
+                    <img src="{{ user.profile.avatar.url }}" alt="avatar"  style="object-fit: cover;">
+                {% else %}
+                    <img src="{%  static 'questions/img/unauthorized.png' %}">
                 {% endif %}
-            </span>
+                {{ form.avatar }}
+                {% if form.avatar.errors %}
+                    <div class="error">{{ form.avatar.errors }}</div>
+                {% endif %}
+            </div>
 
-            <div></div>
+            <div></div>  
             <button type="submit" class="btn btn-success" style="width: 80px;">Save</button>
         </form>
     </div>

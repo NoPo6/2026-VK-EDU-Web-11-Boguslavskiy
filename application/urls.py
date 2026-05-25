@@ -24,8 +24,11 @@ urlpatterns = [
     path('', include('questions.urls')),
 ]
 
+import debug_toolbar
+from django.views.static import serve
+
 if settings.DEBUG:
-    import debug_toolbar
     urlpatterns += [
         path('__debug__/', include(debug_toolbar.urls)),
+        path('media/<path:path>', serve, {'document_root': settings.MEDIA_ROOT})
     ]

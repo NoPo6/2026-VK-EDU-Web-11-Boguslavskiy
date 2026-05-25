@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from .models import Question, Tag, Answer, Profile
 from django.contrib.auth import authenticate
+from django.core.exceptions import ValidationError
 
 
 class SignupForm(UserCreationForm):
@@ -161,6 +162,7 @@ class ProfileForm(forms.ModelForm):
             'placeholder': 'Введите email',
         })
     )
+
     nickname = forms.CharField(
         required=False,
         label='',
@@ -169,6 +171,7 @@ class ProfileForm(forms.ModelForm):
             'placeholder': 'Введите ник',
         })
     )
+    
     avatar = forms.ImageField(
         required=False,
         label='',
@@ -186,3 +189,13 @@ class ProfileForm(forms.ModelForm):
         if commit:
             profile.save()
         return profile
+    
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get('avatar')
+        if avatar:
+            if avatar.size > 2 * 1024 * 1024:  
+                raise ValidationError('Размер файла не должен превышать 2 МБ.')
+            ext = avatar.name.split('.')[-1].lower()
+            if ext not in ['jpg', 'jpeg', 'png']:
+                raise ValidationError('Разрешены только JPG, JPEG, PNG')
+        return avatar
